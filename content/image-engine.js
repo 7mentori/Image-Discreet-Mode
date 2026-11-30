@@ -11,6 +11,18 @@
     '--idm-bg-origin', '--idm-bg-clip', '--idm-bg-attachment', '--idm-bg-blend',
     '--idm-bg-final-opacity', '--idm-bg-final-filter', '--idm-bg-final-transform'
   ];
+  const IMAGE_OPACITY_STEPS = Object.freeze([
+    0, 1, 2, 4, 6, 8, 10, 20, 30, 50, 100
+  ]);
+  
+  function getImageOpacityFactor(adjustmentValue) {
+    const index = Math.max(
+      0,
+      Math.min(10, Math.round(Number(adjustmentValue) / 10))
+    );
+  
+    return IMAGE_OPACITY_STEPS[index] / 100;
+  }  
 
   const imageMap = new WeakMap();
   const backgroundMap = new WeakMap();
@@ -101,7 +113,7 @@
 
   function imageEffectValues(state) {
     const reveal = state.temporaryReveal || state.pinnedVisible;
-    const opacityFactor = reveal ? 1 : (currentSettings.hideImages ? 0 : currentSettings.imageOpacity / 100);
+    const opacityFactor = reveal ? 1 : (currentSettings.hideImages ? 0 : getImageOpacityFactor(currentSettings.imageOpacity));
     const blur = reveal ? 0 : currentSettings.imageBlur;
     const scale = currentSettings.imageScale / 100;
     const originalFilter = state.base.filter === 'none' ? '' : state.base.filter;
@@ -212,7 +224,7 @@
 
   function backgroundEffectValues(state) {
     const reveal = state.temporaryReveal || state.pinnedVisible;
-    const opacity = reveal ? 1 : (currentSettings.hideImages ? 0 : currentSettings.imageOpacity / 100);
+    const opacity = reveal ? 1 : (currentSettings.hideImages ? 0 : getImageOpacityFactor(currentSettings.imageOpacity));
     const blur = reveal ? 0 : currentSettings.imageBlur;
     const scale = currentSettings.imageScale / 100;
     return {

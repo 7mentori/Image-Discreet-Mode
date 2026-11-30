@@ -301,7 +301,30 @@
     const controls = createElement('div', 'idm-controls');
     const hideControl = createSwitch(IDM.I18n.t('hideImages'), 'idm-hide-images');
     hideCheckbox = hideControl.input;
-    const opacityControl = createRange(IDM.I18n.t('imageOpacity'), 'idm-image-opacity', 0, 100, 10, siteSettings.imageOpacity, '%');
+	const IMAGE_OPACITY_STEPS = Object.freeze([
+	  0, 1, 2, 4, 6, 8, 10, 20, 30, 50, 100
+	]);
+
+	function formatImageOpacity(sliderValue) {
+	  const index = Math.max(
+		0,
+		Math.min(10, Math.round(Number(sliderValue) / 10))
+	  );
+
+	  return `${IMAGE_OPACITY_STEPS[index]}%`;
+	}	
+	const opacityControl = createRange(
+	  IDM.I18n.t('imageOpacity'),
+	  'idm-image-opacity',
+	  0,
+	  100,
+	  10,
+	  siteSettings.imageOpacity,
+	  '%',
+	  {
+		format: formatImageOpacity
+	  }
+	);
     opacityRange = opacityControl;
     const blurControl = createRange(IDM.I18n.t('imageBlur'), 'idm-image-blur', 0, 100, 10, siteSettings.imageBlur, '%', {
       fromStored: (px) => Math.round((px / 20) * 100),
