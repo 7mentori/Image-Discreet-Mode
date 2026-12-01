@@ -11,6 +11,46 @@
     '--idm-bg-origin', '--idm-bg-clip', '--idm-bg-attachment', '--idm-bg-blend',
     '--idm-bg-final-opacity', '--idm-bg-final-filter', '--idm-bg-final-transform'
   ];
+  
+  // Non-linear image opacity mapping.
+  // Slider values: 0, 10, 20 ... 100
+  // Actual image opacity: 0, 1, 2, 4, 6, 8, 10, 20, 30, 50, 100
+  function getOpacityPercent(sliderValue) {
+    const opacityLevels = [
+      0, 1, 2, 4, 6, 8, 10, 20, 30, 50, 100
+    ];
+  
+    const value = Number(sliderValue);
+    const safeValue = Number.isFinite(value) ? value : 100;
+  
+    const index = Math.max(
+      0,
+      Math.min(10, Math.round(safeValue / 10))
+    );
+  
+    return opacityLevels[index];
+  }
+  
+  // Move the opacity slider by the requested number of steps.
+  function stepOpacitySliderValue(currentValue, stepCount) {
+    const value = Number(currentValue);
+    const safeValue = Number.isFinite(value) ? value : 100;
+  
+    const steps = Number(stepCount);
+    const safeSteps = Number.isFinite(steps) ? Math.trunc(steps) : 0;
+  
+    const currentIndex = Math.max(
+      0,
+      Math.min(10, Math.round(safeValue / 10))
+    );
+  
+    const nextIndex = Math.max(
+      0,
+      Math.min(10, currentIndex + safeSteps)
+    );
+  
+    return nextIndex * 10;
+  }
   const IMAGE_OPACITY_STEPS = Object.freeze([
     0, 1, 2, 4, 6, 8, 10, 20, 30, 50, 100
   ]);
@@ -113,7 +153,16 @@
 
   function imageEffectValues(state) {
     const reveal = state.temporaryReveal || state.pinnedVisible;
-    const opacityFactor = reveal ? 1 : (currentSettings.hideImages ? 0 : getImageOpacityFactor(currentSettings.imageOpacity));
+	const effectiveOpacity = state.localOpacitySliderValue == null
+	  ? currentSettings.imageOpacity
+	  : state.localOpacitySliderValue;
+	const opacityFactor = reveal
+	  ? 1
+	  : (
+		  currentSettings.hideImages
+			? 0
+			: getOpacityPercent(effectiveOpacity) / 100
+		);
     const blur = reveal ? 0 : currentSettings.imageBlur;
     const scale = currentSettings.imageScale / 100;
     const originalFilter = state.base.filter === 'none' ? '' : state.base.filter;
@@ -147,9 +196,10 @@
 
   function attachImage(element) {
     if (imageMap.has(element) || !isAnyImageEffectActive()) return imageMap.get(element) || null;
-    const state = {
-      element,
-      base: null,
+	const state = {
+	  element,
+	  base: null,
+	  localOpacitySliderValue: null,
       temporaryReveal: false,
       pinnedVisible: false,
       savedDeclarations: readDeclarations(element, IMAGE_PROPERTIES),
@@ -223,8 +273,19 @@
   }
 
   function backgroundEffectValues(state) {
-    const reveal = state.temporaryReveal || state.pinnedVisible;
-    const opacity = reveal ? 1 : (currentSettings.hideImages ? 0 : getImageOpacityFactor(currentSettings.imageOpacity));
+	const reveal = state.temporaryReveal || state.pinnedVisible;
+
+	const effectiveOpacity = state.localOpacitySliderValue == null
+	  ? currentSettings.imageOpacity
+	  : state.localOpacitySliderValue;
+
+	const opacity = reveal
+	  ? 1
+	  : (
+		  currentSettings.hideImages
+			? 0
+			: getOpacityPercent(effectiveOpacity) / 100
+		);
     const blur = reveal ? 0 : currentSettings.imageBlur;
     const scale = currentSettings.imageScale / 100;
     return {
@@ -294,6 +355,7 @@
     const state = {
       element,
       base: null,
+	  localOpacitySliderValue: null,
       temporaryReveal: false,
       pinnedVisible: false,
       savedDeclarations: readDeclarations(element, BACKGROUND_PROPERTIES),
@@ -483,10 +545,85 @@
     for (const state of backgroundStates) applyBackground(state);
     scheduleScan(document);
   }
+  
+  function clearLocalOpacityOverrides({ apply = true } = {}) {
+    let changed = false;
+  
+    for (const state of imageStates) {
+      if (state.localOpacitySliderValue != null) {
+        state.localOpacitySliderValue = null;
+        changed = true;
+  
+        if (apply) applyImage(state);
+      }
+    }
+  
+    for (const state of backgroundStates) {
+      if (state.localOpacitySliderValue != null) {
+        state.localOpacitySliderValue = null;
+        changed = true;
+  
+        if (apply) applyBackground(state);
+      }
+    }
+  
+    return changed;
+  }  
 
   function setSettings(settings) {
-    currentSettings = IDM.Settings.validateSite(settings);
+    const nextSettings = IDM.Settings.validateSite(settings);
+  
+    // 全局透明度只要發生變動，就清除所有圖片的局部透明度。
+    if (nextSettings.imageOpacity !== currentSettings.imageOpacity) {
+      clearLocalOpacityOverrides({ apply: false });
+  
+      IDM.events.emit('settings:imageOpacityGlobalChanged', {
+        imageOpacity: nextSettings.imageOpacity
+      });
+    }
+  
+    currentSettings = nextSettings;
+  
     applyAll();
+  }
+  
+  function adjustImageOpacity(element, stepCount) {
+    const state =
+      imageMap.get(element) ||
+      backgroundMap.get(element);
+  
+    if (!state || !isActionableTarget(element)) return null;
+  
+    const currentValue = state.localOpacitySliderValue == null
+      ? currentSettings.imageOpacity
+      : state.localOpacitySliderValue;
+  
+    const nextValue = stepOpacitySliderValue(
+      currentValue,
+      stepCount
+    );
+  
+    if (nextValue === currentValue) {
+      return {
+        sliderValue: nextValue,
+        opacityPercent: getOpacityPercent(nextValue),
+        changed: false
+      };
+    }
+  
+    state.localOpacitySliderValue = nextValue;
+  
+    if (imageMap.has(element)) {
+      applyImage(state);
+    } else {
+      applyBackground(state);
+    }
+  
+    return {
+      sliderValue: nextValue,
+      opacityPercent: getOpacityPercent(nextValue),
+      changed: true
+    };
   }
 
   function findTargetFromNode(node) {
@@ -590,6 +727,10 @@
     togglePinned,
     isPinned,
     clearExceptions,
+	adjustImageOpacity,
+	clearLocalOpacityOverrides,
+	getOpacityPercent,
+	stepOpacitySliderValue,
     getSettings: () => ({ ...currentSettings })
   };
 })();

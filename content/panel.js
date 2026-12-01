@@ -2,6 +2,18 @@
   const IDM = window.__IMAGE_DISCREET_MODE__;
   if (!IDM || IDM.Panel) return;
 
+  let quickOpacityToggleButton = null;
+  let quickOpacityWindow = null;
+  
+  let quickOpacityDragging = false;
+  let quickOpacityPointerId = null;
+  
+  let quickOpacityDragStartX = 0;
+  let quickOpacityDragStartY = 0;
+  let quickOpacityDragStartLeft = 0;
+  let quickOpacityDragStartTop = 0;
+  let quickOpacityDragMoved = false;
+  
   let host = null;
   let shadow = null;
   let panel = null;
@@ -113,6 +125,121 @@
     control.input.value = String(sliderValue);
     control.output.textContent = control.format(Number(control.input.value));
   }
+  
+  function clampQuickOpacityPosition(x, y) {
+    const width = 130;
+    const height = 50;
+  
+    return {
+      x: Math.max(
+        0,
+        Math.min(
+          Math.max(0, window.innerWidth - width),
+          Math.round(x)
+        )
+      ),
+  
+      y: Math.max(
+        0,
+        Math.min(
+          Math.max(0, window.innerHeight - height),
+          Math.round(y)
+        )
+      )
+    };
+  }
+  
+  function getQuickOpacityPosition() {
+    const saved = globalSettings.quickOpacityPosition || {};
+  
+    if (
+      Number.isFinite(saved.x) &&
+      Number.isFinite(saved.y)
+    ) {
+      return clampQuickOpacityPosition(saved.x, saved.y);
+    }
+  
+    // 第一次開啟時，預設放在右側 Panel 左邊。
+    return clampQuickOpacityPosition(
+      window.innerWidth - 300 - 142,
+      120
+    );
+  }
+
+  function applyQuickOpacityPosition() {
+    if (!quickOpacityWindow) return;
+  
+    const position = getQuickOpacityPosition();
+  
+    quickOpacityWindow.style.left = `${position.x}px`;
+    quickOpacityWindow.style.top = `${position.y}px`;
+    quickOpacityWindow.style.right = 'auto';
+  }
+  
+  function updateQuickOpacityWindow() {
+    if (!quickOpacityWindow) return;
+  
+    quickOpacityWindow.classList.toggle(
+      'light',
+      globalSettings.theme === 'light'
+    );
+  
+    quickOpacityWindow.classList.toggle(
+      'dark',
+      globalSettings.theme === 'dark'
+    );
+  
+    quickOpacityWindow.style.display =
+      globalSettings.quickOpacityOpen ? 'flex' : 'none';
+  
+    if (globalSettings.quickOpacityOpen) {
+      applyQuickOpacityPosition();
+    }
+  
+    quickOpacityToggleButton?.classList.toggle(
+      'is-active',
+      globalSettings.quickOpacityOpen
+    );
+  }
+  
+  function persistGlobalPatch(patch) {
+    globalSettings = IDM.Settings.validateGlobal({
+      ...globalSettings,
+      ...patch
+    });
+  
+    applyTheme();
+    updateQuickOpacityWindow();
+  
+    callbacks.onGlobalPatch?.(patch);
+  }
+  
+  function setQuickOpacityOpen(isOpen) {
+    const open = Boolean(isOpen);
+  
+    if (globalSettings.quickOpacityOpen === open) return;
+  
+    persistGlobalPatch({
+      quickOpacityOpen: open
+    });
+  }  
+  
+  function changeGlobalOpacityByStep(stepCount) {
+    const current = Number(siteSettings.imageOpacity);
+  
+    const next = IDM.ImageEngine.stepOpacitySliderValue(
+      current,
+      stepCount
+    );
+  
+    if (next === current) return;
+  
+    setRangeValue(opacityRange, next);
+  
+    callbacks.onSitePatch?.({
+      imageOpacity: next
+    });
+  }
 
   function applyTheme() {
     if (!panel || !handle) return;
@@ -123,6 +250,15 @@
       ? IDM.I18n.t('darkTheme')
       : IDM.I18n.t('lightTheme');
     themeButton.title = IDM.I18n.t('theme');
+	quickOpacityWindow?.classList.toggle(
+	  'light',
+	  globalSettings.theme === 'light'
+	);
+
+	quickOpacityWindow?.classList.toggle(
+	  'dark',
+	  globalSettings.theme === 'dark'
+	);	
     host.style.setProperty('opacity', String(globalSettings.panelOpacity / 100), 'important');
   }
 
@@ -135,6 +271,7 @@
     grayscaleCheckbox.checked = siteSettings.grayscale;
     setRangeValue(panelOpacityRange, globalSettings.panelOpacity);
     applyTheme();
+	updateQuickOpacityWindow();
   }
 
   function clearCollapseTimer() {
@@ -242,6 +379,105 @@
     if (!pointerInside) scheduleCollapse();
   }
 
+  function onQuickOpacityDragStart(event) {
+    if (event.button !== 0) return;
+    if (event.target.closest?.('button')) return;
+    if (!globalSettings.quickOpacityOpen) return;
+  
+    quickOpacityDragging = true;
+    quickOpacityPointerId = event.pointerId;
+    quickOpacityDragMoved = false;
+  
+    quickOpacityDragStartX = event.clientX;
+    quickOpacityDragStartY = event.clientY;
+  
+    const rect = quickOpacityWindow.getBoundingClientRect();
+  
+    quickOpacityDragStartLeft = rect.left;
+    quickOpacityDragStartTop = rect.top;
+  
+    try {
+      quickOpacityWindow.setPointerCapture(event.pointerId);
+    } catch {
+      // Pointer capture may fail during page teardown.
+    }
+  
+    event.preventDefault();
+  }
+  
+  function onQuickOpacityDragMove(event) {
+    if (!quickOpacityDragging) return;
+    if (event.pointerId !== quickOpacityPointerId) return;
+  
+    const dx = event.clientX - quickOpacityDragStartX;
+    const dy = event.clientY - quickOpacityDragStartY;
+  
+    if (Math.abs(dx) + Math.abs(dy) > 2) {
+      quickOpacityDragMoved = true;
+    }
+  
+    const position = clampQuickOpacityPosition(
+      quickOpacityDragStartLeft + dx,
+      quickOpacityDragStartTop + dy
+    );
+  
+    quickOpacityWindow.style.left = `${position.x}px`;
+    quickOpacityWindow.style.top = `${position.y}px`;
+  }
+  
+  function onQuickOpacityDragEnd(event) {
+    if (!quickOpacityDragging) return;
+  
+    if (
+      event?.pointerId != null &&
+      quickOpacityPointerId != null &&
+      event.pointerId !== quickOpacityPointerId
+    ) {
+      return;
+    }
+  
+    quickOpacityDragging = false;
+    quickOpacityPointerId = null;
+  
+    if (!quickOpacityDragMoved) return;
+  
+    const rect = quickOpacityWindow.getBoundingClientRect();
+  
+    const position = clampQuickOpacityPosition(
+      rect.left,
+      rect.top
+    );
+  
+    persistGlobalPatch({
+      quickOpacityPosition: position
+    });
+  }
+  
+  function onQuickOpacityResize() {
+    if (!quickOpacityWindow) return;
+    if (!globalSettings.quickOpacityOpen) return;
+    if (quickOpacityDragging) return;
+  
+    const current = getQuickOpacityPosition();
+  
+    const bounded = clampQuickOpacityPosition(
+      current.x,
+      current.y
+    );
+  
+    quickOpacityWindow.style.left = `${bounded.x}px`;
+    quickOpacityWindow.style.top = `${bounded.y}px`;
+  
+    if (
+      globalSettings.quickOpacityPosition?.x !== bounded.x ||
+      globalSettings.quickOpacityPosition?.y !== bounded.y
+    ) {
+      persistGlobalPatch({
+        quickOpacityPosition: bounded
+      });
+    }
+  }
+
   function show() {
     if (!created) create();
     panelVisible = true;
@@ -290,12 +526,33 @@
     header = createElement('div', 'idm-header');
     const title = createElement('h2', 'idm-title', IDM.I18n.t('title'));
     const headerActions = createElement('div', 'idm-header-actions');
+    quickOpacityToggleButton = createElement(
+      'button',
+      'idm-icon-button idm-quick-opacity-toggle',
+      '♦'
+    );
+    
+    quickOpacityToggleButton.type = 'button';
+    quickOpacityToggleButton.title = IDM.I18n.t('quickOpacity');
+    
+    quickOpacityToggleButton.setAttribute(
+      'aria-label',
+      IDM.I18n.t('quickOpacity')
+    );
+    
+    quickOpacityToggleButton.addEventListener('click', () => {
+      setQuickOpacityOpen(!globalSettings.quickOpacityOpen);
+    });	
+	
     collapseButton = createElement('button', 'idm-icon-button', '›');
     collapseButton.type = 'button';
     collapseButton.title = IDM.I18n.t('collapse');
     collapseButton.setAttribute('aria-label', IDM.I18n.t('collapse'));
     collapseButton.addEventListener('click', collapse);
-    headerActions.append(collapseButton);
+	headerActions.append(
+	  quickOpacityToggleButton,
+	  collapseButton
+	);
     header.append(title, headerActions);
 
     const controls = createElement('div', 'idm-controls');
@@ -322,7 +579,8 @@
 	  siteSettings.imageOpacity,
 	  '%',
 	  {
-		format: formatImageOpacity
+		format: (sliderValue) =>
+			`${IDM.ImageEngine.getOpacityPercent(sliderValue)}%`
 	  }
 	);
     opacityRange = opacityControl;
@@ -386,6 +644,128 @@
     header.addEventListener('pointercancel', onDragEnd);
     header.addEventListener('lostpointercapture', onDragEnd);
     window.addEventListener('blur', onDragEnd, true);
+	
+	quickOpacityWindow = createElement(
+	'div',
+	'idm-quick-opacity'
+	);
+	
+	quickOpacityWindow.setAttribute('role', 'group');
+	quickOpacityWindow.setAttribute(
+	'aria-label',
+	IDM.I18n.t('quickOpacity')
+	);
+	
+	// 右上角 X
+	const quickOpacityCloseButton = createElement(
+	'button',
+	'idm-quick-opacity-close',
+	'×'
+	);
+	
+	quickOpacityCloseButton.type = 'button';
+	quickOpacityCloseButton.title = IDM.I18n.t('quickOpacityClose');
+	
+	quickOpacityCloseButton.setAttribute(
+	'aria-label',
+	IDM.I18n.t('quickOpacityClose')
+	);
+	
+	quickOpacityCloseButton.addEventListener('click', () => {
+	setQuickOpacityOpen(false);
+	});
+	
+	// 兩個主要按鈕
+	const quickOpacityButtons = createElement(
+	'div',
+	'idm-quick-opacity-buttons'
+	);
+	
+	// −：圖片更不透明
+	const quickOpacityMinusButton = createElement(
+	'button',
+	'idm-quick-opacity-step',
+	'−'
+	);
+	
+	quickOpacityMinusButton.type = 'button';
+	quickOpacityMinusButton.title = IDM.I18n.t('decreaseImageOpacity');
+	
+	quickOpacityMinusButton.setAttribute(
+	'aria-label',
+	IDM.I18n.t('decreaseImageOpacity')
+	);
+	
+	quickOpacityMinusButton.addEventListener('click', () => {
+	changeGlobalOpacityByStep(-1);
+	});
+	
+	// +：圖片更透明
+	const quickOpacityPlusButton = createElement(
+	'button',
+	'idm-quick-opacity-step',
+	'+'
+	);
+	
+	quickOpacityPlusButton.type = 'button';
+	quickOpacityPlusButton.title = IDM.I18n.t('increaseImageOpacity');
+	
+	quickOpacityPlusButton.setAttribute(
+	'aria-label',
+	IDM.I18n.t('increaseImageOpacity')
+	);
+	
+	quickOpacityPlusButton.addEventListener('click', () => {
+	changeGlobalOpacityByStep(1);
+	});
+	
+	quickOpacityButtons.append(
+	quickOpacityMinusButton,
+	quickOpacityPlusButton
+	);
+	
+	quickOpacityWindow.append(
+	quickOpacityCloseButton,
+	quickOpacityButtons
+	);
+	
+	// 拖曳事件
+	quickOpacityWindow.addEventListener(
+	'pointerdown',
+	onQuickOpacityDragStart
+	);
+	
+	quickOpacityWindow.addEventListener(
+	'pointermove',
+	onQuickOpacityDragMove
+	);
+	
+	quickOpacityWindow.addEventListener(
+	'pointerup',
+	onQuickOpacityDragEnd
+	);
+	
+	quickOpacityWindow.addEventListener(
+	'pointercancel',
+	onQuickOpacityDragEnd
+	);
+	
+	quickOpacityWindow.addEventListener(
+	'lostpointercapture',
+	onQuickOpacityDragEnd
+	);
+	
+	window.addEventListener(
+	'blur',
+	onQuickOpacityDragEnd,
+	true
+	);
+	
+	window.addEventListener(
+	'resize',
+	onQuickOpacityResize,
+	{ passive: true }
+	);
 
     hideCheckbox.addEventListener('change', () => callbacks.onSitePatch?.({ hideImages: hideCheckbox.checked }));
     opacityRange.input.addEventListener('input', () => {
@@ -405,7 +785,11 @@
       callbacks.onGlobalPatch?.({ panelOpacity: Number(panelOpacityRange.input.value) });
     });
 
-    shadow.append(panel, handle);
+	shadow.append(
+	  panel,
+	  handle,
+	  quickOpacityWindow
+	);
     document.documentElement.appendChild(host);
     updateControls();
     show();
@@ -429,12 +813,28 @@
   function destroy() {
     clearCollapseTimer();
     window.removeEventListener('blur', onDragEnd, true);
+	window.removeEventListener(
+	  'blur',
+	  onQuickOpacityDragEnd,
+	  true
+	);
+
+	window.removeEventListener(
+	  'resize',
+	  onQuickOpacityResize
+	);
+
+	quickOpacityDragging = false;
+	quickOpacityPointerId = null;
     host?.remove();
     host = null;
     shadow = null;
     panel = null;
     handle = null;
     header = null;
+    // 清除透明度快捷的 DOM 參照
+    quickOpacityToggleButton = null;
+    quickOpacityWindow = null;
     created = false;
     panelVisible = false;
     collapsed = true;

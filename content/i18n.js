@@ -25,7 +25,12 @@
       siteDisabled: '此網站已禁用',
       unavailable: '目前頁面不支援此擴充功能',
       percent: '%',
-      pixels: 'px'
+      pixels: 'px',
+	  quickOpacity: '透明度快捷',
+      quickOpacityClose: '關閉透明度快捷',
+      decreaseImageOpacity: '降低透明度（圖片更不透明）',
+      increaseImageOpacity: '增加透明度（圖片更透明）',
+      scrollToAdjustOpacity: '滾動滑鼠滾輪調整此圖片透明度'
     },
     en: {
       title: 'Image Discreet Mode',
@@ -49,7 +54,12 @@
       siteDisabled: 'This website is disabled',
       unavailable: 'This page is not supported',
       percent: '%',
-      pixels: 'px'
+      pixels: 'px',
+	  quickOpacity: 'Quick opacity',
+      quickOpacityClose: 'Close quick opacity',
+      decreaseImageOpacity: 'Reduce transparency (more opaque)',
+      increaseImageOpacity: 'Increase transparency (more transparent)',
+      scrollToAdjustOpacity: 'Scroll to adjust this image opacity'
     }
   };
 

@@ -12,10 +12,15 @@
     grayscale: false,
     disabled: false
   });
-  const GLOBAL_DEFAULTS = Object.freeze({
-    theme: 'light',
-    panelOpacity: 88
-  });
+	const GLOBAL_DEFAULTS = Object.freeze({
+	  theme: 'light',
+	  panelOpacity: 88,
+	  quickOpacityOpen: false,
+	  quickOpacityPosition: Object.freeze({
+		x: null,
+		y: null
+	  })
+	});
 
   const siteCache = new Map();
   let globalCache = { ...GLOBAL_DEFAULTS };
@@ -53,13 +58,40 @@
     };
   }
 
-  function validateGlobal(value) {
-    const source = value && typeof value === 'object' ? value : {};
-    return {
-      theme: source.theme === 'dark' ? 'dark' : 'light',
-      panelOpacity: Math.round(IDM.clamp(source.panelOpacity, 20, 100, 88))
-    };
-  }
+	function validateGlobal(value) {
+	  const source = value && typeof value === 'object' ? value : {};
+
+	  const sourcePosition =
+		source.quickOpacityPosition &&
+		typeof source.quickOpacityPosition === 'object'
+		  ? source.quickOpacityPosition
+		  : {};
+
+	  const toPosition = (candidate) => {
+		if (candidate == null || candidate === '') return null;
+
+		const number = Number(candidate);
+
+		return Number.isFinite(number)
+		  ? Math.max(0, Math.min(100000, Math.round(number)))
+		  : null;
+	  };
+
+	  return {
+		theme: source.theme === 'dark' ? 'dark' : 'light',
+
+		panelOpacity: Math.round(
+		  IDM.clamp(source.panelOpacity, 20, 100, 88)
+		),
+
+		quickOpacityOpen: Boolean(source.quickOpacityOpen),
+
+		quickOpacityPosition: {
+		  x: toPosition(sourcePosition.x),
+		  y: toPosition(sourcePosition.y)
+		}
+	  };
+	}
 
   function siteKey(hostname) {
     return `${SITE_PREFIX}${String(hostname || location.hostname).toLowerCase()}`;

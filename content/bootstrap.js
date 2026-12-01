@@ -3,6 +3,7 @@
   if (!IDM || IDM.Bootstrap) return;
 
   let currentHostname = location.hostname.toLowerCase();
+  let currentPageUrl = location.href;
   let active = false;
   let siteSettings = { ...IDM.Settings.SITE_DEFAULTS };
   let globalSettings = { ...IDM.Settings.GLOBAL_DEFAULTS };
@@ -187,12 +188,34 @@
 
   function checkHostname() {
     if (destroyed) return;
+  
     const hostname = location.hostname.toLowerCase();
+    const pageUrl = location.href;
+  
     if (hostname && hostname !== currentHostname) {
       deactivate();
+  
       currentHostname = hostname;
+      currentPageUrl = pageUrl;
+  
       bootPromise = null;
-      ensureReady().catch((error) => console.error('[IDM] Host navigation initialization failed:', error));
+  
+      ensureReady().catch((error) => {
+        console.error(
+          '[IDM] Host navigation initialization failed:',
+          error
+        );
+      });
+  
+      return;
+    }
+  
+    if (pageUrl !== currentPageUrl) {
+      currentPageUrl = pageUrl;
+  
+      // 同網站 SPA 網址切換，也清除單張圖片的暫時透明度。
+      IDM.SingleImage.clearPendingOpacityWheel();
+      IDM.ImageEngine.clearLocalOpacityOverrides();
     }
   }
 
@@ -207,10 +230,16 @@
         ensureReady().catch((error) => console.error('[IDM] Pageshow initialization failed:', error));
       }
     }, true);
-    window.addEventListener('pagehide', () => {
-      // Do not persist transient per-image exceptions across page lifecycle transitions.
-      IDM.ImageEngine.clearExceptions();
-    }, true);
+	window.addEventListener('pagehide', () => {
+	  // 清除尚未完成的滾輪調整。
+	  IDM.SingleImage.clearPendingOpacityWheel();
+
+	  // 局部透明度不跨網頁生命週期保存。
+	  IDM.ImageEngine.clearLocalOpacityOverrides();
+
+	  // 保留原本預覽及固定顯示的重設行為。
+	  IDM.ImageEngine.clearExceptions();
+	}, true);
   }
 
   IDM.Bootstrap = {

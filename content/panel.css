@@ -194,3 +194,143 @@
 @media (prefers-reduced-motion: reduce) {
   .idm-panel, .idm-switch-track, .idm-switch-track::after { transition: none; }
 }
+/* Quick opacity toggle */
+.idm-quick-opacity-toggle.is-active {
+  border-color: var(--idm-accent);
+  box-shadow: inset 0 0 0 1px var(--idm-accent);
+}
+
+/* Floating quick opacity window */
+.idm-quick-opacity {
+  position: fixed;
+  z-index: 2147483647;
+
+  display: none;
+  width: 130px;
+  height: 50px;
+
+  align-items: center;
+  justify-content: center;
+
+  border: 1px solid var(--idm-border);
+  border-radius: 13px;
+
+  box-shadow: 0 5px 18px rgba(0, 0, 0, .25);
+
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+
+  touch-action: none;
+  user-select: none;
+  cursor: move;
+
+  pointer-events: auto;
+}
+
+/* Light theme */
+.idm-quick-opacity.light {
+  --idm-quick-bg: rgba(250, 251, 253, .96);
+  --idm-quick-text: #20242a;
+  --idm-quick-border: rgba(30, 41, 59, .18);
+  --idm-quick-button-bg: rgba(232, 237, 245, .96);
+  --idm-quick-button-text: #263447;
+
+  background: var(--idm-quick-bg);
+  color: var(--idm-quick-text);
+  border-color: var(--idm-quick-border);
+}
+
+/* Dark theme */
+.idm-quick-opacity.dark {
+  --idm-quick-bg: rgba(31, 35, 42, .97);
+  --idm-quick-text: #f1f3f5;
+  --idm-quick-border: rgba(226, 232, 240, .2);
+  --idm-quick-button-bg: rgba(60, 68, 80, .98);
+  --idm-quick-button-text: #f4f6f8;
+
+  background: var(--idm-quick-bg);
+  color: var(--idm-quick-text);
+  border-color: var(--idm-quick-border);
+}
+
+/* Close button */
+.idm-quick-opacity-close {
+  position: absolute;
+  top: 1px;
+  right: 3px;
+
+  display: flex;
+  width: 13px;
+  height: 13px;
+
+  align-items: center;
+  justify-content: center;
+
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+
+  background: transparent;
+  color: inherit;
+
+  font: 12px/12px Arial, sans-serif;
+
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.idm-quick-opacity-close:hover {
+  background: rgba(128, 128, 128, .2);
+}
+
+/* Minus and plus buttons */
+.idm-quick-opacity-buttons {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  gap: 17px;
+  width: 100%;
+  padding-top: 4px;
+
+  pointer-events: auto;
+}
+
+.idm-quick-opacity-step {
+  display: flex;
+  width: 29px;
+  height: 29px;
+
+  align-items: center;
+  justify-content: center;
+
+  padding: 0;
+  line-height: 1;
+
+  border: 1px solid var(--idm-quick-border);
+  border-radius: 50%;
+
+  background: var(--idm-quick-button-bg);
+  color: var(--idm-quick-button-text);
+
+  font-family: Arial, sans-serif;
+  font-size: 21px;
+  font-weight: 400;
+
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.idm-quick-opacity-step:hover {
+  filter: brightness(.94);
+}
+
+.idm-quick-opacity-close:focus-visible,
+.idm-quick-opacity-step:focus-visible {
+  outline: 2px solid #75aaff;
+  outline-offset: 2px;
+}
+
+.single-action-button {
+  overscroll-behavior: contain;
+}

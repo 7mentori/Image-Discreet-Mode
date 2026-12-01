@@ -10,6 +10,9 @@
   let pointerId = null;
   let temporaryActive = false;
   let enabled = false;
+  let opacityWheelTimer = null;
+  let pendingOpacitySteps = 0;
+  let pendingOpacityTarget = null;
 
   function ensureHost() {
     if (host?.isConnected) return;
@@ -54,6 +57,11 @@
     });
     button.addEventListener('pointerenter', () => clearTimeout(hideTimer));
     button.addEventListener('pointerleave', scheduleHide);
+	button.addEventListener(
+	  'wheel',
+	  onOpacityWheel,
+	  { passive: false }
+	);
 
     document.documentElement.appendChild(host);
   }
@@ -81,11 +89,17 @@
 
   function showFor(target) {
     if (!IDM.ImageEngine.isActionableTarget(target)) return;
+	if (activeTarget && activeTarget !== target) {
+	  flushPendingOpacityWheel();
+	}	
     ensureHost();
     clearTimeout(hideTimer);
     activeTarget = target;
     button.classList.toggle('is-pinned', IDM.ImageEngine.isPinned(target));
-    button.title = `${IDM.I18n.t('holdPreview')} · ${IDM.I18n.t('rightClickPin')}`;
+	button.title =
+	  `${IDM.I18n.t('holdPreview')} · ` +
+	  `${IDM.I18n.t('rightClickPin')} · ` +
+	  `${IDM.I18n.t('scrollToAdjustOpacity')}`;
     button.setAttribute('aria-label', IDM.I18n.t('holdPreview'));
     button.style.display = 'block';
     positionButton(target);
@@ -132,6 +146,65 @@
 	  if (pointIsInsideButton(event)) return;
 
 	  if (!temporaryActive) scheduleHide();
+	}
+	
+	function clearPendingOpacityWheel() {
+	  clearTimeout(opacityWheelTimer);
+
+	  opacityWheelTimer = null;
+	  pendingOpacityTarget = null;
+	  pendingOpacitySteps = 0;
+	}
+
+	function flushPendingOpacityWheel() {
+	  const target = pendingOpacityTarget;
+	  const steps = pendingOpacitySteps;
+
+	  clearPendingOpacityWheel();
+
+	  if (
+		enabled &&
+		target &&
+		steps &&
+		IDM.ImageEngine.isActionableTarget(target)
+	  ) {
+		IDM.ImageEngine.adjustImageOpacity(target, steps);
+	  }
+	}
+
+	function onOpacityWheel(event) {
+	  if (
+		!enabled ||
+		!activeTarget ||
+		!IDM.ImageEngine.isActionableTarget(activeTarget)
+	  ) {
+		return;
+	  }
+
+	  // 阻止網頁跟著滑鼠滾輪上下移動。
+	  event.preventDefault();
+	  event.stopPropagation();
+
+	  if (
+		pendingOpacityTarget &&
+		pendingOpacityTarget !== activeTarget
+	  ) {
+		flushPendingOpacityWheel();
+	  }
+
+	  pendingOpacityTarget = activeTarget;
+
+	  // 滾輪往上：更不透明。
+	  // 滾輪往下：更透明。
+	  pendingOpacitySteps += event.deltaY < 0 ? 1 : -1;
+
+	  clearTimeout(opacityWheelTimer);
+
+	  // 50ms 內持續累積，停止後才套用一次。
+	  opacityWheelTimer = setTimeout(
+		flushPendingOpacityWheel,
+		50
+	  );
 	}
 
   function onPointerOut(event) {
@@ -209,6 +282,7 @@
     window.removeEventListener('scroll', reposition, true);
     window.removeEventListener('resize', reposition, true);
     clearTimeout(hideTimer);
+	clearPendingOpacityWheel();
     endTemporaryReveal();
     host?.remove();
     host = null;
@@ -217,5 +291,15 @@
     activeTarget = null;
   }
 
-  IDM.SingleImage = { start, stop, refresh };
+  IDM.events.on(
+    'settings:imageOpacityGlobalChanged',
+    clearPendingOpacityWheel
+  );
+
+  IDM.SingleImage = {
+    start,
+    stop,
+    refresh,
+    clearPendingOpacityWheel
+  };
 })();

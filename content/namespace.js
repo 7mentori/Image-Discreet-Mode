@@ -3,7 +3,7 @@
 
   const listeners = new Map();
   const api = {
-    version: '1.2.0',
+    version: '1.3.0',
     events: {
       on(name, callback) {
         if (!listeners.has(name)) listeners.set(name, new Set());
