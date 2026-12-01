@@ -116,12 +116,23 @@
     return IDM.ImageEngine.findTargetFromNode(event.target);
   }
 
-  function onPointerOver(event) {
-    if (!enabled || pointIsInsideButton(event)) return;
-    const target = resolveTarget(event);
-    if (target) showFor(target);
-    else if (!temporaryActive) scheduleHide();
-  }
+	function onPointerOver(event) {
+	  if (!enabled) return;
+
+	  // 優先判斷滑鼠目前是否位於可操作的圖片上
+	  const target = resolveTarget(event);
+
+	  if (target) {
+		// showFor() 會取消先前啟動的隱藏計時
+		showFor(target);
+		return;
+	  }
+
+	  // 目前位置不是圖片時，才判斷是否與操作按鈕有關
+	  if (pointIsInsideButton(event)) return;
+
+	  if (!temporaryActive) scheduleHide();
+	}
 
   function onPointerOut(event) {
     if (!enabled || pointIsInsideButton(event)) return;
