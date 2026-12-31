@@ -296,6 +296,15 @@
     clearPendingOpacityWheel
   );
 
+  IDM.events.on('image:sourceChanged', (element) => {
+    if (pendingOpacityTarget === element) clearPendingOpacityWheel();
+    if (activeTarget === element) {
+      temporaryActive = false;
+      pointerId = null;
+      button?.classList.remove('is-pinned');
+    }
+  });
+
   IDM.SingleImage = {
     start,
     stop,

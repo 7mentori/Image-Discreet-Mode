@@ -51,18 +51,6 @@
   
     return nextIndex * 10;
   }
-  const IMAGE_OPACITY_STEPS = Object.freeze([
-    0, 1, 2, 4, 6, 8, 10, 20, 30, 50, 100
-  ]);
-  
-  function getImageOpacityFactor(adjustmentValue) {
-    const index = Math.max(
-      0,
-      Math.min(10, Math.round(Number(adjustmentValue) / 10))
-    );
-  
-    return IMAGE_OPACITY_STEPS[index] / 100;
-  }  
 
   const imageMap = new WeakMap();
   const backgroundMap = new WeakMap();
@@ -194,10 +182,25 @@
     state.lastStyleSnapshot = getStyleSnapshot(element);
   }
 
+  function resetForSource(state, source) {
+    if (state.source === source) return;
+    state.source = source;
+    state.pinnedVisible = false;
+    state.temporaryReveal = false;
+    state.localOpacitySliderValue = null;
+    IDM.events.emit('image:sourceChanged', state.element);
+  }
+
+  // Track declared sources, not currentSrc (which can change on resize).
+  function imageSource(element) {
+    return JSON.stringify([element.getAttribute('src'), element.getAttribute('srcset')]);
+  }
+
   function attachImage(element) {
     if (imageMap.has(element) || !isAnyImageEffectActive()) return imageMap.get(element) || null;
 	const state = {
 	  element,
+      source: imageSource(element),
 	  base: null,
 	  localOpacitySliderValue: null,
       temporaryReveal: false,
@@ -253,6 +256,8 @@
       clip.split(',').some((value) => value.trim() === 'text');
     const unsafePositioning = position === 'static' && hasBlockingPositionedDescendant(element);
 
+    if (state.base) resetForSource(state, computed.backgroundImage);
+    else state.source = computed.backgroundImage;
     state.base = {
       image: computed.backgroundImage,
       size: computed.backgroundSize,
@@ -391,7 +396,9 @@
     if (!isImageElement(element)) return;
     const existing = imageMap.get(element);
     if (existing) {
-      if (forceRefresh || existing.lastStyleSnapshot !== getStyleSnapshot(element)) {
+      const source = imageSource(element);
+      if (source !== existing.source || forceRefresh || existing.lastStyleSnapshot !== getStyleSnapshot(element)) {
+        resetForSource(existing, source);
         capturePageInlineChanges(element, existing, IMAGE_PROPERTIES);
         captureImageBase(existing);
         applyImage(existing);
@@ -543,7 +550,6 @@
   function applyAll() {
     for (const state of imageStates) applyImage(state);
     for (const state of backgroundStates) applyBackground(state);
-    scheduleScan(document);
   }
   
   function clearLocalOpacityOverrides({ apply = true } = {}) {
@@ -582,9 +588,11 @@
       });
     }
   
+    const wasActive = isAnyImageEffectActive();
     currentSettings = nextSettings;
-  
+    if (!running) return;
     applyAll();
+    if (!wasActive && isAnyImageEffectActive()) scheduleScan(document, true);
   }
   
   function adjustImageOpacity(element, stepCount) {
@@ -662,16 +670,17 @@
     return Boolean(state?.pinnedVisible);
   }
 
-  function clearExceptions() {
+  function clearExceptions({ apply = true } = {}) {
+    clearLocalOpacityOverrides({ apply: false });
     for (const state of imageStates) {
       state.temporaryReveal = false;
       state.pinnedVisible = false;
-      applyImage(state);
+      if (apply) applyImage(state);
     }
     for (const state of backgroundStates) {
       state.temporaryReveal = false;
       state.pinnedVisible = false;
-      applyBackground(state);
+      if (apply) applyBackground(state);
     }
   }
 

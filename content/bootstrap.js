@@ -25,26 +25,12 @@
 
   function createPanel() {
     IDM.Panel.initialize(siteSettings, globalSettings, {
-      onSitePatch: async (patch) => {
-        siteSettings = IDM.Settings.validateSite({ ...siteSettings, ...patch });
-        applyCurrentSettings();
-        await IDM.Settings.updateSite(currentHostname, patch);
-      },
-      onGlobalPatch: async (patch) => {
-        globalSettings = IDM.Settings.validateGlobal({ ...globalSettings, ...patch });
-        IDM.Panel.updateSettings(siteSettings, globalSettings);
-        await IDM.Settings.updateGlobal(patch);
-      },
+      // Settings emits synchronously before writing to storage.
+      onSitePatch: (patch) => IDM.Settings.updateSite(currentHostname, patch),
+      onGlobalPatch: (patch) => IDM.Settings.updateGlobal(patch),
       onReset: async () => {
-        IDM.ImageEngine.clearExceptions();
-        siteSettings = IDM.Settings.validateSite({
-          ...siteSettings,
-          hideImages: false,
-          imageOpacity: 100,
-          imageBlur: 0,
-          imageScale: 100
-        });
-        applyCurrentSettings();
+        IDM.SingleImage.clearPendingOpacityWheel();
+        IDM.ImageEngine.clearExceptions({ apply: false });
         await IDM.Settings.resetImageSettings(currentHostname);
       },
       onDisableSite: disableCurrentSite
@@ -79,8 +65,6 @@
 
   async function disableCurrentSite() {
     await IDM.Settings.updateSite(currentHostname, { disabled: true });
-    siteSettings = IDM.Settings.validateSite({ ...siteSettings, disabled: true });
-    deactivate();
   }
 
   async function initializeForCurrentHost({ showPanel = true } = {}) {
