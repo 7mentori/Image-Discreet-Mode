@@ -5,6 +5,7 @@
   let quickOpacityToggleButton = null;
   let quickOpacityWindow = null;
   let languageSelect = null;
+  let quickValue = null;
   
   let quickOpacityDragging = false;
   let quickOpacityPointerId = null;
@@ -131,7 +132,7 @@
   }
   
   function clampQuickOpacityPosition(x, y) {
-    const width = 130;
+    const width = 156;
     const height = 50;
   
     return {
@@ -165,7 +166,7 @@
   
     // 第一次開啟時，預設放在右側 Panel 左邊。
     return clampQuickOpacityPosition(
-      window.innerWidth - 300 - 142,
+      window.innerWidth - 300 - 168,
       120
     );
   }
@@ -182,6 +183,8 @@
   
   function updateQuickOpacityWindow() {
     if (!quickOpacityWindow) return;
+    quickValue.textContent = IDM.ImageEngine.getOpacityPercent(siteSettings.imageOpacity) + '%';
+    quickOpacityToggleButton.setAttribute('aria-pressed', String(globalSettings.quickOpacityOpen));
   
     quickOpacityWindow.classList.toggle(
       'light',
@@ -320,6 +323,10 @@
     collapsed = false;
     pointerInside = true;
     host.setAttribute('expanded', '');
+    panel.inert = false;
+    handle.setAttribute('aria-expanded', 'true');
+    const top = Math.max(0, Math.min(topPosition, window.innerHeight - panel.offsetHeight - 8));
+    host.style.setProperty('top', top + 'px', 'important');
   }
 
   function collapse() {
@@ -328,6 +335,8 @@
     collapsed = true;
     pointerInside = false;
     host.removeAttribute('expanded');
+    panel.inert = true;
+    handle.setAttribute('aria-expanded', 'false');
     // A collapsed panel always returns to the right edge; keep only its vertical coordinate.
     host.style.setProperty('left', 'auto', 'important');
     host.style.setProperty('right', '0px', 'important');
@@ -340,6 +349,8 @@
     collapseTimer = setTimeout(() => {
       collapseTimer = null;
       const actuallyHovered = Boolean(panel?.matches(':hover') || handle?.matches(':hover'));
+      if (panel.querySelector(':focus-visible') ||
+          (CSS.supports('selector(:open)') && languageSelect.matches(':open'))) return;
       if (!pointerInside && !actuallyHovered && !dragging) collapse();
       else if (actuallyHovered) pointerInside = true;
     }, 300);
@@ -539,7 +550,7 @@
     host.id = 'idm-panel-host';
     for (const [property, value] of Object.entries({
       all: 'initial', position: 'fixed', top: '90px', right: '0px', left: 'auto',
-      width: '300px', height: '0px', 'z-index': '2147483647', 'pointer-events': 'none',
+      width: 'min(300px, 100vw)', height: '0px', 'z-index': '2147483647', 'pointer-events': 'none',
       display: 'block', visibility: 'hidden', opacity: String(globalSettings.panelOpacity / 100)
     })) host.style.setProperty(property, value, 'important');
     shadow = host.attachShadow({ mode: 'closed' });
@@ -560,11 +571,13 @@
 
     header = createElement('div', 'idm-header');
     const title = createElement('h2', 'idm-title', IDM.I18n.t('title'));
+    const identity = createElement('div', 'idm-identity');
+    identity.append(title, createElement('div', 'idm-site', location.hostname));
     const headerActions = createElement('div', 'idm-header-actions');
     quickOpacityToggleButton = createElement(
       'button',
       'idm-icon-button idm-quick-opacity-toggle',
-      '♦'
+      '◐'
     );
     
     quickOpacityToggleButton.type = 'button';
@@ -588,7 +601,7 @@
 	  quickOpacityToggleButton,
 	  collapseButton
 	);
-    header.append(title, headerActions);
+    header.append(createElement('span', 'idm-mark'), identity, headerActions);
 
     const controls = createElement('div', 'idm-controls');
     const hideControl = createSwitch(IDM.I18n.t('hideImages'), 'idm-hide-images');
@@ -616,7 +629,7 @@
     const scaleControl = createRange(IDM.I18n.t('imageScale'), 'idm-image-scale', 10, 200, 1, siteSettings.imageScale, '%', { wheelStep: 10 });
     scaleRange = scaleControl;
 
-    resetButton = createElement('button', 'idm-button', IDM.I18n.t('resetDefault'));
+    resetButton = createElement('button', 'idm-button idm-reset', IDM.I18n.t('resetDefault'));
     resetButton.type = 'button';
     resetButton.addEventListener('click', () => callbacks.onReset?.());
 
@@ -642,6 +655,7 @@
       languageSelect.add(new Option(name, code));
     }
     languageSelect.addEventListener('change', () => callbacks.onGlobalPatch?.({ language: languageSelect.value }));
+    languageSelect.addEventListener('change', scheduleCollapse);
     languageRow.append(languageLabel, languageSelect);
 
     disableButton = createElement('button', 'idm-button danger', IDM.I18n.t('disableSite'));
@@ -656,9 +670,9 @@
       resetButton,
       createElement('div', 'idm-separator'),
       grayscaleControl.row,
-      themeButton,
       panelOpacityControl.block,
       languageRow,
+      themeButton,
       disableButton
     );
 
@@ -669,8 +683,17 @@
     handle.setAttribute('aria-label', IDM.I18n.t('title'));
     handle.addEventListener('pointerenter', onHandleEnter);
     handle.addEventListener('pointerleave', onHandleLeave);
-    handle.addEventListener('focus', onHandleEnter);
-    handle.addEventListener('click', expand);
+    handle.addEventListener('click', (event) => {
+      expand();
+      if (!event.detail) quickOpacityToggleButton.focus();
+    });
+    panel.addEventListener('focusout', scheduleCollapse);
+    panel.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        collapse();
+        handle.focus();
+      }
+    });
 
     panel.addEventListener('pointerenter', onPanelEnter);
     panel.addEventListener('pointerleave', onPanelLeave);
@@ -755,10 +778,8 @@
 	changeGlobalOpacityByStep(1);
 	});
 	
-	quickOpacityButtons.append(
-	quickOpacityMinusButton,
-	quickOpacityPlusButton
-	);
+    quickValue = createElement('output', 'idm-quick-value');
+    quickOpacityButtons.append(quickOpacityMinusButton, quickValue, quickOpacityPlusButton);
 	
 	quickOpacityWindow.append(
 	quickOpacityCloseButton,
@@ -821,11 +842,7 @@
       callbacks.onGlobalPatch?.({ panelOpacity: Number(panelOpacityRange.input.value) });
     });
 
-	shadow.append(
-	  panel,
-	  handle,
-	  quickOpacityWindow
-	);
+    shadow.append(handle, panel, quickOpacityWindow);
     document.documentElement.appendChild(host);
     updateControls();
     show();
@@ -871,6 +888,8 @@
     // 清除透明度快捷的 DOM 參照
     quickOpacityToggleButton = null;
     quickOpacityWindow = null;
+    quickValue = null;
+    languageSelect = null;
     created = false;
     panelVisible = false;
     collapsed = true;

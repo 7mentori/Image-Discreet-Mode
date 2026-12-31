@@ -58,7 +58,7 @@ async function verify() {
   engine.scan(document);
   engine.adjustImageOpacity(img, -1);
   check(img.style.opacity === '0.5', 'local adjustment');
-  control('.idm-button').click();
+  control('.idm-reset').click();
   change('#idm-image-blur', 20);
   check(!img.style.opacity, 'reset');
   change('#idm-image-opacity', 50);
@@ -71,6 +71,36 @@ async function verify() {
   await Promise.resolve();
   check(!engine.isPinned(img) && img.style.opacity === '0.08', 'img replacement');
   check(!engine.isPinned(bg) && bg.style.getPropertyValue('--idm-bg-final-opacity') === '0.08', 'background replacement');
+  img.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
+  const action = document.querySelector('#idm-single-image-host').shadowRoot.querySelector('button');
+  action.dispatchEvent(new WheelEvent('wheel', { deltaY: -1 }));
+  await new Promise(resolve => setTimeout(resolve, 80));
+  check(action.dataset.value === '10%' && img.style.opacity === '0.1', 'wheel feedback');
+  control('.idm-handle').click();
+  control('.idm-quick-opacity-toggle').click();
+  check(control('output').textContent === '8%', 'quick value');
+  control('.idm-quick-opacity-step').click();
+  check(control('output').textContent === '6%', 'quick step');
+  control('.idm-theme-button').click();
+  check(control('section').classList.contains('dark'), 'theme');
+  if (location.hash === '#preview') {
+    control('.idm-site').textContent = 'example.com';
+    control('.idm-quick-opacity-toggle').blur();
+    document.querySelector('#idm-single-image-host').style.setProperty('display', 'none', 'important');
+    document.querySelector('img').hidden = bg.hidden = true;
+    const twin = document.createElement('div');
+    twin.style.cssText = 'position:absolute;left:50px;top:90px;width:300px';
+    twin.setAttribute('expanded', '');
+    const light = twin.attachShadow({ mode: 'open' });
+    const panel = control('section').cloneNode(true);
+    panel.classList.replace('dark', 'light');
+    panel.querySelector('select').value = 'zh-TW';
+    panel.querySelector('.idm-theme-button').textContent = idm.I18n.t('darkTheme');
+    light.append(control('link').cloneNode(), panel);
+    document.body.append(twin);
+    document.querySelector('#idm-panel-host').style.setProperty('right', '50px', 'important');
+    await idm.Settings.updateGlobal({ quickOpacityPosition: { x: 322, y: 710 } });
+  }
   document.title = 'PASS';
 }
 
@@ -97,7 +127,7 @@ server.listen(0, '127.0.0.1', async () => {
       '--headless', '--no-first-run', '--disable-extensions', '--disable-background-networking',
       '--user-data-dir=' + profile, '--virtual-time-budget=2000', '--dump-dom',
       '--window-size=800,850', ...(process.env.IDM_SCREENSHOT ? ['--screenshot=' + process.env.IDM_SCREENSHOT] : []),
-      'http://127.0.0.1:' + server.address().port + '/'
+      'http://127.0.0.1:' + server.address().port + '/' + (process.env.IDM_SCREENSHOT ? '#preview' : '')
     ], { timeout: 30000, windowsHide: true });
     const status = stdout.match(/<title>(.*?)<\/title>/)?.[1];
     if (status !== 'PASS') throw new Error('Browser test: ' + status);

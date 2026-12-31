@@ -13,6 +13,12 @@
   let opacityWheelTimer = null;
   let pendingOpacitySteps = 0;
   let pendingOpacityTarget = null;
+  let valueTimer = null;
+
+  function clearOpacityValue() {
+    clearTimeout(valueTimer);
+    button?.removeAttribute('data-value');
+  }
 
   function ensureHost() {
     if (host?.isConnected) return;
@@ -99,6 +105,7 @@
 	if (activeTarget && activeTarget !== target) {
 	  flushPendingOpacityWheel();
 	}	
+    if (activeTarget !== target) clearOpacityValue();
     ensureHost();
     clearTimeout(hideTimer);
     activeTarget = target;
@@ -171,7 +178,13 @@
 		steps &&
 		IDM.ImageEngine.isActionableTarget(target)
 	  ) {
-		IDM.ImageEngine.adjustImageOpacity(target, steps);
+        const result = IDM.ImageEngine.adjustImageOpacity(target, steps);
+        if (result && activeTarget === target && !IDM.ImageEngine.isPinned(target) &&
+            !IDM.ImageEngine.getSettings().hideImages && !temporaryActive) {
+          clearOpacityValue();
+          button.dataset.value = result.opacityPercent + '%';
+          valueTimer = setTimeout(clearOpacityValue, 800);
+        }
 	  }
 	}
 
@@ -223,6 +236,7 @@
 
   function onPointerDown(event) {
     if (!activeTarget || !IDM.ImageEngine.isActionableTarget(activeTarget)) return;
+    clearOpacityValue();
     if (event.button === 2) {
       event.preventDefault();
       event.stopPropagation();
@@ -268,6 +282,7 @@
   }
 
   function refresh() {
+    clearOpacityValue();
     if (!enabled || !activeTarget) return;
     if (!IDM.ImageEngine.isActionableTarget(activeTarget)) hideButton();
     else {
@@ -277,6 +292,7 @@
   }
 
   function stop() {
+    clearOpacityValue();
     if (!enabled && !host) return;
     enabled = false;
     document.removeEventListener('pointerover', onPointerOver, true);
@@ -302,6 +318,7 @@
   IDM.events.on('image:sourceChanged', (element) => {
     if (pendingOpacityTarget === element) clearPendingOpacityWheel();
     if (activeTarget === element) {
+      clearOpacityValue();
       temporaryActive = false;
       pointerId = null;
       button?.classList.remove('is-pinned');
