@@ -134,6 +134,7 @@ server.listen(0, '127.0.0.1', async () => {
     console.log('Browser DOM checks: PASS');
   } finally {
     server.close();
-    fs.rmSync(profile, { recursive: true, force: true, maxRetries: 4 });
+    // Chrome's helper processes can briefly hold profile files open on Windows.
+    await fs.promises.rm(profile, { recursive: true, force: true, maxRetries: 12, retryDelay: 200 });
   }
 });
