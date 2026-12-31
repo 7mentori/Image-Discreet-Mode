@@ -41,6 +41,16 @@ async function verify() {
     if (!condition) throw new Error(label);
   }
   let updates = 0;
+  check(control('#idm-image-scale').value === '100', 'scale default');
+  check(control('#idm-panel-opacity').value === '88', 'panel opacity default');
+  const languages = control('#idm-language');
+  for (const language of ['es', 'ko', 'ja', 'zh-CN', 'en', 'zh-TW']) {
+    languages.value = language;
+    languages.dispatchEvent(new Event('change'));
+    check(control('section').lang === language, 'locale ' + language);
+    check(control('label[for="idm-hide-images"]').textContent === idm.I18n.t('hideImages'), 'label');
+    check(idm.Settings.getCachedGlobal().language === language, 'persist language');
+  }
   const set = engine.setSettings;
   engine.setSettings = settings => { updates++; set(settings); };
   change('#idm-image-blur', 20);

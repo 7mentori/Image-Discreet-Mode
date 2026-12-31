@@ -4,6 +4,7 @@
 
   let quickOpacityToggleButton = null;
   let quickOpacityWindow = null;
+  let languageSelect = null;
   
   let quickOpacityDragging = false;
   let quickOpacityPointerId = null;
@@ -87,7 +88,10 @@
     input.addEventListener('input', updateOutput);
 
     function updateOutput() {
-      output.textContent = format(Number(input.value));
+      const value = Number(input.value);
+      output.textContent = format(value);
+      input.setAttribute('aria-valuetext', output.textContent);
+      input.style.setProperty('--fill', ((value - min) / (max - min) * 100) + '%');
     }
     updateOutput();
     heading.append(label, output);
@@ -96,10 +100,10 @@
     // Wheel changes are accumulated immediately in the control, but the expensive
     // settings/effect update is committed only after 50 ms without another wheel event.
     block.addEventListener('wheel', (event) => {
-      if (input.disabled) return;
+      if (input.disabled || !event.deltaY) return;
       event.preventDefault();
       const direction = event.deltaY < 0 ? 1 : -1;
-      const stepSize = Number(input.step) || 1;
+      const stepSize = options.wheelStep || Number(input.step) || 1;
       const minValue = Number(input.min);
       const maxValue = Number(input.max);
       const currentIndex = Math.round((Number(input.value) - minValue) / stepSize);
@@ -117,13 +121,13 @@
       }, 50);
     }, { passive: false });
 
-    return { block, input, output, suffix, fromStored, toStored, format };
+    return { block, input, fromStored, toStored, updateOutput };
   }
 
   function setRangeValue(control, storedValue) {
     const sliderValue = control.fromStored(storedValue);
     control.input.value = String(sliderValue);
-    control.output.textContent = control.format(Number(control.input.value));
+    control.updateOutput();
   }
   
   function clampQuickOpacityPosition(x, y) {
@@ -262,8 +266,39 @@
     host.style.setProperty('opacity', String(globalSettings.panelOpacity / 100), 'important');
   }
 
+  function updateLanguage() {
+    const { t } = IDM.I18n;
+    IDM.I18n.select(globalSettings.language);
+    languageSelect.value = globalSettings.language;
+    if (panel.lang === IDM.I18n.locale) return;
+    panel.lang = quickOpacityWindow.lang = IDM.I18n.locale;
+    for (const [id, key] of Object.entries({
+      'idm-hide-images': 'hideImages', 'idm-image-opacity': 'imageOpacity',
+      'idm-image-blur': 'imageBlur', 'idm-image-scale': 'imageScale',
+      'idm-grayscale': 'grayscale', 'idm-panel-opacity': 'panelOpacity',
+      'idm-language': 'language'
+    })) {
+      shadow.querySelector('label[for="' + id + '"]').textContent = t(key);
+    }
+    languageSelect.options[0].textContent = t('auto');
+    resetButton.textContent = t('resetDefault');
+    disableButton.textContent = t('disableSite');
+    const [minus, plus] = quickOpacityWindow.querySelectorAll('.idm-quick-opacity-step');
+    quickOpacityWindow.setAttribute('aria-label', t('quickOpacity'));
+    for (const [button, key] of [
+      [quickOpacityToggleButton, 'quickOpacity'], [collapseButton, 'collapse'],
+      [quickOpacityWindow.querySelector('.idm-quick-opacity-close'), 'quickOpacityClose'],
+      [minus, 'decreaseImageOpacity'], [plus, 'increaseImageOpacity']
+    ]) {
+      button.title = t(key);
+      button.setAttribute('aria-label', t(key));
+    }
+    IDM.SingleImage.updateLanguage();
+  }
+
   function updateControls() {
     if (!created) return;
+    updateLanguage();
     hideCheckbox.checked = siteSettings.hideImages;
     setRangeValue(opacityRange, siteSettings.imageOpacity);
     setRangeValue(blurRange, siteSettings.imageBlur);
@@ -558,18 +593,6 @@
     const controls = createElement('div', 'idm-controls');
     const hideControl = createSwitch(IDM.I18n.t('hideImages'), 'idm-hide-images');
     hideCheckbox = hideControl.input;
-	const IMAGE_OPACITY_STEPS = Object.freeze([
-	  0, 1, 2, 4, 6, 8, 10, 20, 30, 50, 100
-	]);
-
-	function formatImageOpacity(sliderValue) {
-	  const index = Math.max(
-		0,
-		Math.min(10, Math.round(Number(sliderValue) / 10))
-	  );
-
-	  return `${IMAGE_OPACITY_STEPS[index]}%`;
-	}	
 	const opacityControl = createRange(
 	  IDM.I18n.t('imageOpacity'),
 	  'idm-image-opacity',
@@ -590,7 +613,7 @@
       format: (percent) => `${percent}%`
     });
     blurRange = blurControl;
-    const scaleControl = createRange(IDM.I18n.t('imageScale'), 'idm-image-scale', 10, 200, 19, siteSettings.imageScale, '%');
+    const scaleControl = createRange(IDM.I18n.t('imageScale'), 'idm-image-scale', 10, 200, 1, siteSettings.imageScale, '%', { wheelStep: 10 });
     scaleRange = scaleControl;
 
     resetButton = createElement('button', 'idm-button', IDM.I18n.t('resetDefault'));
@@ -606,8 +629,20 @@
       callbacks.onGlobalPatch?.({ theme: globalSettings.theme === 'light' ? 'dark' : 'light' });
     });
 
-    const panelOpacityControl = createRange(IDM.I18n.t('panelOpacity'), 'idm-panel-opacity', 20, 100, 8, globalSettings.panelOpacity, '%');
+    const panelOpacityControl = createRange(IDM.I18n.t('panelOpacity'), 'idm-panel-opacity', 20, 100, 1, globalSettings.panelOpacity, '%', { wheelStep: 4 });
     panelOpacityRange = panelOpacityControl;
+
+    const languageRow = createElement('div', 'idm-toggle-row');
+    const languageLabel = createElement('label', 'idm-label');
+    languageLabel.htmlFor = 'idm-language';
+    languageSelect = createElement('select', 'idm-language');
+    languageSelect.id = languageLabel.htmlFor;
+    languageSelect.add(new Option('', 'auto'));
+    for (const { code, name } of IDM.I18n.languages) {
+      languageSelect.add(new Option(name, code));
+    }
+    languageSelect.addEventListener('change', () => callbacks.onGlobalPatch?.({ language: languageSelect.value }));
+    languageRow.append(languageLabel, languageSelect);
 
     disableButton = createElement('button', 'idm-button danger', IDM.I18n.t('disableSite'));
     disableButton.type = 'button';
@@ -623,6 +658,7 @@
       grayscaleControl.row,
       themeButton,
       panelOpacityControl.block,
+      languageRow,
       disableButton
     );
 
@@ -681,7 +717,7 @@
 	'idm-quick-opacity-buttons'
 	);
 	
-	// −：圖片更不透明
+	// Lower opacity.
 	const quickOpacityMinusButton = createElement(
 	'button',
 	'idm-quick-opacity-step',
@@ -700,7 +736,7 @@
 	changeGlobalOpacityByStep(-1);
 	});
 	
-	// +：圖片更透明
+	// Raise opacity.
 	const quickOpacityPlusButton = createElement(
 	'button',
 	'idm-quick-opacity-step',

@@ -14,6 +14,7 @@
   });
 	const GLOBAL_DEFAULTS = Object.freeze({
 	  theme: 'light',
+          language: 'auto',
 	  panelOpacity: 88,
 	  quickOpacityOpen: false,
 	  quickOpacityPosition: Object.freeze({
@@ -79,6 +80,8 @@
 
 	  return {
 		theme: source.theme === 'dark' ? 'dark' : 'light',
+          language: IDM.I18n?.languages.some(({ code }) => code === source.language)
+            ? source.language : 'auto',
 
 		panelOpacity: Math.round(
 		  IDM.clamp(source.panelOpacity, 20, 100, 88)

@@ -66,6 +66,13 @@
     document.documentElement.appendChild(host);
   }
 
+  function updateLanguage() {
+    if (!button) return;
+    button.lang = IDM.I18n.locale;
+    button.title = ['holdPreview', 'rightClickPin', 'scrollToAdjustOpacity'].map(IDM.I18n.t).join(' · ');
+    button.setAttribute('aria-label', button.title);
+  }
+
   function pointIsInsideButton(event) {
     if (!host || !event.relatedTarget) return false;
     return event.relatedTarget === host || host.contains(event.relatedTarget) ||
@@ -96,11 +103,7 @@
     clearTimeout(hideTimer);
     activeTarget = target;
     button.classList.toggle('is-pinned', IDM.ImageEngine.isPinned(target));
-	button.title =
-	  `${IDM.I18n.t('holdPreview')} · ` +
-	  `${IDM.I18n.t('rightClickPin')} · ` +
-	  `${IDM.I18n.t('scrollToAdjustOpacity')}`;
-    button.setAttribute('aria-label', IDM.I18n.t('holdPreview'));
+    updateLanguage();
     button.style.display = 'block';
     positionButton(target);
   }
@@ -306,6 +309,7 @@
   });
 
   IDM.SingleImage = {
+    updateLanguage,
     start,
     stop,
     refresh,

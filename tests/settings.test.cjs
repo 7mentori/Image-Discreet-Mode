@@ -37,6 +37,7 @@ const chrome = {
 const window = {};
 const context = vm.createContext({
   window,
+  navigator: { language: 'zh-Hans' },
   chrome,
   location: { hostname: 'alpha.example' },
   console,
@@ -51,9 +52,21 @@ const context = vm.createContext({
 
 vm.runInContext(fs.readFileSync(path.join(contentPath, 'namespace.js'), 'utf8'), context);
 vm.runInContext(fs.readFileSync(path.join(contentPath, 'settings.js'), 'utf8'), context);
+vm.runInContext(fs.readFileSync(path.join(contentPath, 'i18n.js'), 'utf8'), context);
 
 async function main() {
   const settings = window.__IMAGE_DISCREET_MODE__.Settings;
+  const i18n = window.__IMAGE_DISCREET_MODE__.I18n;
+  assert(i18n.locale === 'zh-CN', 'simplified Chinese');
+  context.navigator.language = 'zh-HK';
+  i18n.select('auto');
+  assert(i18n.locale === 'zh-TW', 'traditional Chinese');
+  context.navigator.language = 'fr';
+  i18n.select('auto');
+  assert(i18n.locale === 'en', 'fallback');
+  await settings.updateGlobal({ language: 'ja' });
+  assert((await settings.loadGlobal()).language === 'ja', 'saved language');
+  assert(settings.validateGlobal({ language: 'invalid' }).language === 'auto', 'invalid language');
   const alphaDefaults = await settings.loadSite('alpha.example');
   const betaDefaults = await settings.loadSite('beta.example');
   assert(alphaDefaults.imageOpacity === 100, 'default opacity');
