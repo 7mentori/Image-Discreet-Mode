@@ -5,7 +5,7 @@ const { chromium } = require(process.env.IDM_PW || 'playwright-core');
 const path = require('node:path');
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
-const out = path.join(__dirname, 'images');
+const out = path.join(__dirname, 'screenshots');
 const copy = {
   en: ['Field notes', 'Two views of Japan', 'Mount Fuji', 'The Seto Inland Sea'],
   'zh-TW': ['旅行手記', '日本的山與海', '富士山', '瀨戶內海'],
@@ -84,7 +84,7 @@ function article(lang) {
     <h1>${title}</h1><section>
       <figure><img src="/peak.svg" alt="${peak}"><figcaption><small>01</small>${peak}</figcaption></figure>
       <figure><img src="/sea.svg" alt="${coast}"><figcaption><small>02</small>${coast}</figcaption></figure>
-    </section><footer><span>35°21′ N &nbsp; 138°43′ E</span><span>34°10′ N &nbsp; 133°20′ E</span></footer></main></html>`;
+    </section><footer><span>ATLAS &nbsp; / &nbsp; VII</span><span>01 &nbsp; — &nbsp; 02</span></footer></main></html>`;
 }
 
 async function capture(root, preview, langs) {
@@ -112,7 +112,10 @@ async function capture(root, preview, langs) {
     });
     for (const lang of langs) {
       const page = await context.newPage();
-      const shot = name => page.screenshot({ path: path.join(out, name + '-' + lang + '.png'), animations: 'disabled' });
+      const shot = name => page.screenshot({
+        path: path.join(out, name + '-chrome-' + lang.toLowerCase() + '.png'),
+        animations: 'disabled'
+      });
       const hover = async index => {
         const img = page.locator('img').nth(index);
         await img.hover();
@@ -141,8 +144,28 @@ async function capture(root, preview, langs) {
       await page.waitForSelector('#idm-panel-host[expanded]', { state: 'attached' });
       await page.mouse.move(890, 134);
       await page.waitForTimeout(400);
-      await shot(preview ? 'panel' : 'stable');
-      if (!preview) {
+      await shot(preview ? 'preview-settings' : 'stable-light');
+      if (preview) {
+        await page.mouse.move(100, 36);
+        await page.waitForSelector('#idm-panel-host:not([expanded])', { state: 'attached' });
+        await page.setViewportSize({ width: 744, height: 480 });
+        await worker.evaluate(async () => {
+          const data = await chrome.storage.local.get('idm:global');
+          data['idm:global'].quickOpacityPosition = { x: 542, y: 14 };
+          await chrome.storage.local.set(data);
+        });
+        await hover(1);
+        await page.mouse.wheel(0, -100);
+        await page.waitForFunction(() => document.images[1].style.opacity === '0.5');
+        await shot('preview-wheel');
+      } else {
+        await worker.evaluate(async () => {
+          const data = await chrome.storage.local.get('idm:global');
+          data['idm:global'].theme = 'dark';
+          await chrome.storage.local.set(data);
+        });
+        await page.waitForTimeout(350);
+        await shot('stable-dark');
         await page.mouse.move(100, 36);
         await page.waitForSelector('#idm-panel-host:not([expanded])', { state: 'attached' });
         await page.setViewportSize({ width: 744, height: 480 });

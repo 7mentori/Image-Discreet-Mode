@@ -1,20 +1,47 @@
-# Image Discreet Mode
+<p align="center">
+  <a href="../README.md">English</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.fr.md">Français</a> · <strong>Español</strong>
+</p>
 
-[English](../README.md) · [繁體中文](README.zh-TW.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Français](README.fr.md) · **Español**
+<p align="center">
+  <img src="../icons/icon128.png" width="84" height="84" alt="Image Discreet Mode · Icono">
+</p>
 
-Atenúa las imágenes de una página y vuelve a ver con claridad solo la que te interesa. Image Discreet Mode recuerda tus preferencias para cada sitio.
+<h1 align="center">Image Discreet Mode</h1>
 
-**[Versión estable · v1.3.0 ZIP](https://github.com/7mentori/Image-Discreet-Mode/archive/refs/tags/v1.3.0.zip)**　 · 　[Versión preliminar · v1.3.1-rc.1 ZIP](https://github.com/7mentori/Image-Discreet-Mode/releases/download/v1.3.1-rc.1/Image-Discreet-Mode-v1.3.1-rc.1.zip)　 · 　Chrome Manifest V3
+<p align="center">
+  Atenúa las imágenes de una página y vuelve a ver con claridad solo la que te interesa. Image Discreet Mode recuerda tus preferencias para cada sitio.
+</p>
 
-![Panel estable con opacidad de imagen al 30 % y controles rápidos abiertos](images/stable-es.png)
+<p align="center">
+  <a href="https://github.com/7mentori/Image-Discreet-Mode/releases/tag/v1.3.0"><img src="https://img.shields.io/github/v/release/7mentori/Image-Discreet-Mode" alt="Versión estable v1.3.0"></a> <a href="https://github.com/7mentori/Image-Discreet-Mode/releases/tag/v1.3.1-rc.1"><img src="https://img.shields.io/github/v/release/7mentori/Image-Discreet-Mode?include_prereleases&amp;label=preview" alt="Versión preliminar v1.3.1-rc.1"></a>
+</p>
 
-_Capturas de la extensión en funcionamiento en Chrome for Testing con un artículo local de ejemplo e ilustraciones originales. La imagen superior muestra la versión 1.3.0._
+<p align="center">
+  <strong><a href="https://github.com/7mentori/Image-Discreet-Mode/releases/download/v1.3.0/Image-Discreet-Mode.v1.3.0.7z">Versión estable · v1.3.0 · 7z</a></strong> &nbsp; · &nbsp; <a href="https://github.com/7mentori/Image-Discreet-Mode/releases/download/v1.3.1-rc.1/Image-Discreet-Mode-v1.3.1-rc.1.zip">Versión preliminar · v1.3.1-rc.1 · ZIP</a> &nbsp; · &nbsp; <a href="https://github.com/7mentori/Image-Discreet-Mode/releases">Todas las versiones</a>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="screenshots/stable-dark-chrome-es.png">
+    <img src="screenshots/stable-light-chrome-es.png" width="920" alt="Panel estable con opacidad de imagen al 30 % y controles rápidos abiertos">
+  </picture>
+</p>
+
+<p align="center">
+  <em>Versión estable v1.3.0 · La montaña está fijada a plena opacidad. El mar se mantiene al 30 %. Las capturas muestran la extensión en Chrome for Testing con un artículo local de ejemplo e ilustraciones originales.</em>
+</p>
+
+[Instalar en Chrome](#instalar-en-chrome) · [Ajustar todo un sitio](#ajustar-todo-un-sitio) · [Examinar una imagen](#examinar-una-imagen) · [Ajustes del panel](#ajustes-del-panel) · [Límites](#límites) · [Preguntas frecuentes](#preguntas-frecuentes) · [Desarrollo y pruebas](#desarrollo-y-pruebas) · [Historial](#historial) · [Autor y licencia](#autor-y-licencia)
 
 ## Instalar en Chrome
 
-1. Descarga el **ZIP del código fuente estable** de arriba y extráelo en una carpeta que vayas a conservar. Si prefieres probar el nuevo panel, elige el **ZIP de la versión preliminar**. Basta con una versión.
+Chrome de escritorio debe admitir Manifest V3 y permitir la carga de extensiones descomprimidas. Ambas versiones usan JavaScript y CSS independientes de la arquitectura del procesador. Para navegar no hace falta compilar ni instalar Node.js.
+
+1. Extrae el **7z estable** con una herramienta compatible o usa el **ZIP del código fuente**. Para probar el nuevo panel, elige el **ZIP de la versión preliminar**. Conserva una sola versión en una carpeta permanente.
 2. Abre `chrome://extensions/` y activa el **Modo de desarrollador**.
 3. Pulsa **Cargar descomprimida** y selecciona la carpeta que contiene directamente `manifest.json`. Recarga las páginas abiertas.
+
+[Código fuente ZIP · v1.3.0](https://github.com/7mentori/Image-Discreet-Mode/archive/refs/tags/v1.3.0.zip) · [Notas de versión · v1.3.0](https://github.com/7mentori/Image-Discreet-Mode/releases/tag/v1.3.0) · [Notas de versión · v1.3.1-rc.1](https://github.com/7mentori/Image-Discreet-Mode/releases/tag/v1.3.1-rc.1)
 
 > Para actualizar una copia local, sustituye los archivos en la carpeta original, pulsa el icono de recarga de la extensión y actualiza la página.
 
@@ -33,13 +60,21 @@ Pasa el cursor por el borde derecho para abrir el panel. Arrastra la barra de t�
 
 **Pruébalo en una galería.** Ajusta la opacidad de las imágenes al **30 %** y haz clic derecho en el botón circular de la primera foto. Solo esa foto recuperará su aspecto original.
 
-![La primera imagen está fijada a plena opacidad, la segunda está atenuada y los controles flotantes aparecen arriba a la derecha](images/pin-es.png)
+<p align="center">
+  <img src="screenshots/pin-chrome-es.png" width="660" alt="La primera imagen está fijada a plena opacidad, la segunda está atenuada y los controles flotantes aparecen arriba a la derecha">
+  <br><em>Ajuste de la opacidad del sitio con el panel contraído</em>
+</p>
 
 Con las imágenes atenuadas, desenfocadas u ocultas, pasa el cursor por una imagen y usa el botón circular de la esquina superior derecha.
 
 - **Mantén pulsado el botón izquierdo** para ver la imagen. Suéltalo para recuperar el efecto.
 - **Haz clic derecho** para fijar la imagen. Repite el gesto para soltarla.
 - **Gira la rueda** sobre el botón para cambiar solo la opacidad de esa imagen. Desactiva la ocultación y suelta la imagen para ver el cambio. Recargar la página o cambiar la opacidad del sitio borra los ajustes individuales de opacidad.
+
+<p align="center">
+  <img src="screenshots/preview-wheel-chrome-es.png" width="660" alt="Indicador de la versión preliminar al 50 % en el mar y control del sitio al 30 %">
+  <br><em>En la versión preliminar, un paso de rueda hacia arriba cambia esta imagen del 30 % al 50 %. El control flotante sigue mostrando el 30 % del sitio.</em>
+</p>
 
 ### Niveles de opacidad
 
@@ -55,15 +90,48 @@ La versión estable muestra chino tradicional si el navegador está en chino e i
 
 Los efectos se guardan localmente por nombre de host. El tema, la opacidad del panel, la posición y visibilidad de los controles rápidos y el idioma de la versión preliminar se comparten entre sitios.
 
-**Versión preliminar · v1.3.1-rc.1**
-
-![Panel oscuro de la versión preliminar con selector de idioma, tema, opacidad del panel y opacidad de imagen al 30 %](images/panel-es.png)
+<p align="center">
+  <img src="screenshots/preview-settings-chrome-es.png" width="850" alt="Panel oscuro de la versión preliminar con selector de idioma, tema, opacidad del panel y opacidad de imagen al 30 %">
+  <br><em>Versión preliminar · v1.3.1-rc.1</em>
+</p>
 
 ## Límites
 
 - Se procesan las imágenes, los botones de imagen y algunos fondos CSS de la página principal. Se excluyen los marcos, los vídeos, los elementos canvas y algunos fondos complejos.
 - Las imágenes pueden descargarse o aparecer brevemente antes de que se carguen los ajustes. La extensión mejora la comodidad visual sin bloquear las solicitudes de red.
 
----
+## Preguntas frecuentes
 
-[Reproducir las capturas](capture.cjs) · [v1.3.0](https://github.com/7mentori/Image-Discreet-Mode/releases/tag/v1.3.0) · [v1.3.1-rc.1](https://github.com/7mentori/Image-Discreet-Mode/releases/tag/v1.3.1-rc.1)
+**¿Cómo recupero el panel?**
+
+Abre una página HTTP o HTTPS normal y pulsa el icono de la barra de herramientas para mostrar el panel o reactivar el sitio. Recarga las pestañas que ya estaban abiertas durante la instalación.
+
+**¿Por qué vuelve un ajuste anterior?**
+
+En la versión 1.3.0, un elemento reutilizado puede conservar la imagen fijada y la opacidad individual puede persistir tras restablecer los efectos. Recarga la página para borrar ambos ajustes. La versión preliminar corrige estos casos al detectar un cambio de origen o restablecer los efectos.
+
+## Desarrollo y pruebas
+
+El service worker transmite las órdenes de la barra de herramientas a la pestaña activa. Los scripts de contenido detectan imágenes nuevas, aplican los efectos y muestran el panel en un Shadow DOM. Chrome guarda las preferencias en su almacenamiento local.
+
+Ejecuta la prueba de ajustes en la raíz del repositorio con Node.js 24. El segundo comando solo se aplica a la versión preliminar y usa Chrome con las API de la extensión simuladas.
+
+```sh
+node tests/settings.test.cjs
+node tests/browser.cjs
+```
+
+[Reproducir las capturas](capture.cjs)
+
+## Historial
+
+- [v1.3.1-rc.1](https://github.com/7mentori/Image-Discreet-Mode/releases/tag/v1.3.1-rc.1) · Versión preliminar — Seis idiomas, indicadores de porcentaje, correcciones del restablecimiento y los controles deslizantes, y menos recorridos completos de la página.
+- [v1.3.0](https://github.com/7mentori/Image-Discreet-Mode/releases/tag/v1.3.0) · Versión estable — Controles flotantes y ajustes individuales con la rueda.
+
+[Historial completo](../CHANGELOG.md) · [Todas las versiones](https://github.com/7mentori/Image-Discreet-Mode/releases)
+
+## Autor y licencia
+
+Los commits de Git indican a Ronnie como autor. Propietario del repositorio · [7mentori](https://github.com/7mentori)
+
+El repositorio no declara ninguna licencia.

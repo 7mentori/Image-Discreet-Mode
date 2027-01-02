@@ -1,20 +1,47 @@
-# Image Discreet Mode
+<p align="center">
+  <strong>English</strong> · <a href="README.zh-TW.md">繁體中文</a> · <a href="docs/README.zh-CN.md">简体中文</a> · <a href="docs/README.ja.md">日本語</a> · <a href="docs/README.ko.md">한국어</a> · <a href="docs/README.fr.md">Français</a> · <a href="docs/README.es.md">Español</a>
+</p>
 
-**English** · [繁體中文](docs/README.zh-TW.md) · [简体中文](docs/README.zh-CN.md) · [日本語](docs/README.ja.md) · [한국어](docs/README.ko.md) · [Français](docs/README.fr.md) · [Español](docs/README.es.md)
+<p align="center">
+  <img src="icons/icon128.png" width="84" height="84" alt="Image Discreet Mode · Icon">
+</p>
 
-Dim a page of images, then bring just one back into focus. Image Discreet Mode remembers the look you choose for each site.
+<h1 align="center">Image Discreet Mode</h1>
 
-**[Stable build · v1.3.0 ZIP](https://github.com/7mentori/Image-Discreet-Mode/archive/refs/tags/v1.3.0.zip)**　 · 　[Preview build · v1.3.1-rc.1 ZIP](https://github.com/7mentori/Image-Discreet-Mode/releases/download/v1.3.1-rc.1/Image-Discreet-Mode-v1.3.1-rc.1.zip)　 · 　Chrome Manifest V3
+<p align="center">
+  Dim a page of images, then bring just one back into focus. Image Discreet Mode remembers the look you choose for each site.
+</p>
 
-![Stable panel with image opacity set to 30% and quick controls open](docs/images/stable-en.png)
+<p align="center">
+  <a href="https://github.com/7mentori/Image-Discreet-Mode/releases/tag/v1.3.0"><img src="https://img.shields.io/github/v/release/7mentori/Image-Discreet-Mode" alt="Stable v1.3.0"></a> <a href="https://github.com/7mentori/Image-Discreet-Mode/releases/tag/v1.3.1-rc.1"><img src="https://img.shields.io/github/v/release/7mentori/Image-Discreet-Mode?include_prereleases&amp;label=preview" alt="Preview v1.3.1-rc.1"></a>
+</p>
 
-_Chrome for Testing screenshots of the running extension on a local sample article with original illustrations. The example above uses v1.3.0._
+<p align="center">
+  <strong><a href="https://github.com/7mentori/Image-Discreet-Mode/releases/download/v1.3.0/Image-Discreet-Mode.v1.3.0.7z">Stable · v1.3.0 · 7z</a></strong> &nbsp; · &nbsp; <a href="https://github.com/7mentori/Image-Discreet-Mode/releases/download/v1.3.1-rc.1/Image-Discreet-Mode-v1.3.1-rc.1.zip">Preview · v1.3.1-rc.1 · ZIP</a> &nbsp; · &nbsp; <a href="https://github.com/7mentori/Image-Discreet-Mode/releases">All releases</a>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/stable-dark-chrome-en.png">
+    <img src="docs/screenshots/stable-light-chrome-en.png" width="920" alt="Stable panel with image opacity set to 30% and quick controls open">
+  </picture>
+</p>
+
+<p align="center">
+  <em>Stable v1.3.0 · The mountain is pinned at full opacity. The coast stays at 30%. Screenshots use the real extension in Chrome for Testing on a local demo article with original illustrations.</em>
+</p>
+
+[Install in Chrome](#install-in-chrome) · [Control a site](#control-a-site) · [Inspect one image](#inspect-one-image) · [Panel settings](#panel-settings) · [Limits](#limits) · [FAQ](#faq) · [Development and tests](#development-and-tests) · [Version history](#version-history) · [Author and license](#author-and-license)
 
 ## Install in Chrome
 
-1. Download the **stable source ZIP** above and extract it to a folder you’ll keep. For the new panel, use the **preview ZIP** instead. Pick one build.
+Desktop Chrome with Manifest V3 and permission to load unpacked extensions. Both builds use the same JavaScript and CSS on all CPU architectures. No compilation or Node.js installation is needed to browse.
+
+1. Extract the **stable 7z** archive using a compatible tool, or use the **source ZIP**. To try the new panel, extract the **preview ZIP** instead. Keep one build in a permanent folder.
 2. Open `chrome://extensions/` and turn on **Developer mode**.
 3. Click **Load unpacked** and select the folder that directly contains `manifest.json`. Reload open web pages.
+
+[Source ZIP · v1.3.0](https://github.com/7mentori/Image-Discreet-Mode/archive/refs/tags/v1.3.0.zip) · [Release notes · v1.3.0](https://github.com/7mentori/Image-Discreet-Mode/releases/tag/v1.3.0) · [Release notes · v1.3.1-rc.1](https://github.com/7mentori/Image-Discreet-Mode/releases/tag/v1.3.1-rc.1)
 
 > Updating an unpacked copy? Replace the files in its existing folder, click **Reload** on the extension card and refresh the page.
 
@@ -33,13 +60,21 @@ Hover over the handle on the right edge. Drag the title bar to move the panel. C
 
 **Try it on a gallery.** Set image opacity to **30%**, then right-click the round button on the first photo. That photo stays clear while the others stay dim.
 
-![One photo pinned at full opacity beside a faded photo, with the floating opacity controls](docs/images/pin-en.png)
+<p align="center">
+  <img src="docs/screenshots/pin-chrome-en.png" width="660" alt="One photo pinned at full opacity beside a faded photo, with the floating opacity controls">
+  <br><em>Change site opacity while the panel is collapsed</em>
+</p>
 
 With fading, blur or hiding active, hover over an image and use the round button at its top right.
 
 - **Hold the left button** to preview. Release to restore the effect.
 - **Right-click** to pin the image in view. Right-click again to unpin.
 - **Scroll** over the button to adjust that image alone. Turn off hiding and unpin first to see the change. Reloading or changing site opacity clears individual opacity adjustments.
+
+<p align="center">
+  <img src="docs/screenshots/preview-wheel-chrome-en.png" width="660" alt="Preview wheel feedback showing 50% on the coast image while the site remains at 30%">
+  <br><em>In the preview, one upward step takes this image from 30% to 50%. The floating control still shows the site setting.</em>
+</p>
 
 ### Opacity steps
 
@@ -55,15 +90,48 @@ The stable build follows the browser language, with Traditional Chinese for Chin
 
 Effects are saved locally per hostname. Theme, panel opacity, quick control position and visibility, and the preview language are shared across sites.
 
-**Preview build · v1.3.1-rc.1**
-
-![Dark preview panel with language selection, theme, panel opacity and a 30% readout](docs/images/panel-en.png)
+<p align="center">
+  <img src="docs/screenshots/preview-settings-chrome-en.png" width="850" alt="Dark preview panel with language selection, theme, panel opacity and a 30% readout">
+  <br><em>Preview · v1.3.1-rc.1</em>
+</p>
 
 ## Limits
 
 - Image effects cover ordinary images, image input buttons and some CSS backgrounds in the top-level page. They skip frames, video, canvas and some complex backgrounds.
-- Images may still download or briefly appear before settings load. Use this for visual comfort, not to block network requests.
+- Images may still download or briefly appear before settings load. The extension changes what you see. It cannot block network requests.
 
----
+## FAQ
 
-[Reproduce the screenshots](docs/capture.cjs) · [v1.3.0](https://github.com/7mentori/Image-Discreet-Mode/releases/tag/v1.3.0) · [v1.3.1-rc.1](https://github.com/7mentori/Image-Discreet-Mode/releases/tag/v1.3.1-rc.1)
+**Why is the panel missing?**
+
+Open a regular HTTP or HTTPS page. Click the toolbar icon to show the panel or re-enable the site. Refresh tabs that were open during installation.
+
+**Why does an old image setting come back?**
+
+In v1.3.0 a reused image element can keep its pin, and reset can leave a local opacity adjustment behind. Reload the page to clear both. The preview fixes these cases for detected source changes and reset.
+
+## Development and tests
+
+The toolbar service worker sends commands to the active tab. Content scripts watch for new images, apply effects and render controls in Shadow DOM. Chrome local storage keeps site and panel preferences.
+
+Run the settings tests from the repository root with Node.js 24. The second command exercises the preview only, using Chrome with simulated extension APIs.
+
+```sh
+node tests/settings.test.cjs
+node tests/browser.cjs
+```
+
+[Reproduce the screenshots](docs/capture.cjs)
+
+## Version history
+
+- [v1.3.1-rc.1](https://github.com/7mentori/Image-Discreet-Mode/releases/tag/v1.3.1-rc.1) · Preview — Six interface languages, percentage readouts, reset and slider fixes, and fewer full-page scans.
+- [v1.3.0](https://github.com/7mentori/Image-Discreet-Mode/releases/tag/v1.3.0) · Stable — Floating controls and per-image wheel adjustments.
+
+[Full changelog](CHANGELOG.md) · [All releases](https://github.com/7mentori/Image-Discreet-Mode/releases)
+
+## Author and license
+
+Git commits credit Ronnie. Repository owner · [7mentori](https://github.com/7mentori)
+
+No license is declared in this repository.
